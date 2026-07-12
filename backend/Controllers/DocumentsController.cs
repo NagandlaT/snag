@@ -1,0 +1,114 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Net.Http.Headers;
+using Snag.Api.Data;
+using Snag.Api.Dtos;
+using Snag.Api.Middleware;
+using Snag.Api.Models;
+using Snag.Api.Services;
+
+namespace Snag.Api.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class DocumentsController : ControllerBase
+{
+    private readonly SnagDbContext _db;
+    private readonly FileStorageService _storage;
+
+    public DocumentsController(SnagDbContext db, FileStorageService storage)
+    {
+        _db = db;
+        _storage = storage;
+    }
+
+    // GET /api/documents?projectId=&category=
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<DocumentDto>>> List(
+        [FromQuery] int? projectId,
+        [FromQuery] DocumentCategory? category)
+    {
+        var q = _db.Documents.Include(d => d.UploadedBy).AsQueryable();
+        if (projectId is not null) q = q.Where(d => d.ProjectId == projectId);
+        if (category is not null) q = q.Where(d => d.Category == category);
+
+        var items = await q.OrderByDescending(d => d.UploadedAt)
+            .Select(d => d.ToDto())
+            .ToListAsync();
+        return Ok(items);
+    }
+
+    // POST /api/documents  (multipart/form-data)
+    [HttpPost]
+    [RequestSizeLimit(FileStorageService.MaxBytes)]
+    public async Task<ActionResult<DocumentDto>> Upload(
+        [FromForm] int projectId,
+        [FromForm] DocumentCategory category,
+        [FromForm] int uploadedById,
+        IFormFile? file)
+    {
+        if (file is null || file.Length == 0)
+            throw new AppException("No file was provided.", 400);
+        if (file.Length > FileStorageService.MaxBytes)
+            throw new AppException("File exceeds the 25 MB limit.", 400);
+        if (!FileStorageService.IsAllowed(file.FileName))
+            throw new AppException(
+                "File type not allowed. Allowed: " +
+                string.Join(", ", FileStorageService.AllowedExtensions), 400);
+
+        var project = await _db.Projects.FindAsync(projectId)
+            ?? throw new AppException("Project not found.", 404);
+        var user = await _db.Users.FindAsync(uploadedById)
+            ?? throw new AppException("Uploader user not found.", 400);
+
+        await using var stream = file.OpenReadStream();
+        var (stored, relative) = await _storage.SaveAsync(project.Key, file.FileName, stream);
+
+        var doc = new Document
+        {
+            ProjectId = project.Id,
+            Category = category,
+            FileName = Path.GetFileName(file.FileName),
+            StoredFileName = stored,
+            FilePath = relative,
+            FileSizeBytes = file.Length,
+            ContentType = file.ContentType,
+            UploadedById = user.Id,
+            UploadedAt = DateTime.UtcNow
+        };
+        _db.Documents.Add(doc);
+        await _db.SaveChangesAsync();
+
+        doc.UploadedBy = user;
+        return CreatedAtAction(nameof(List), new { id = doc.Id }, doc.ToDto());
+    }
+
+    // GET /api/documents/{id}/download
+    [HttpGet("{id:int}/download")]
+    public async Task<IActionResult> Download(int id)
+    {
+        var doc = await _db.Documents.FindAsync(id);
+        if (doc is null) throw new AppException("Document not found.", 404);
+
+        var path = _storage.AbsolutePath(doc.FilePath);
+        if (!System.IO.File.Exists(path))
+            throw new AppException("The stored file is missing on disk.", 410);
+
+        var contentType = string.IsNullOrWhiteSpace(doc.ContentType)
+            ? "application/octet-stream" : doc.ContentType!;
+        var stream = new FileStream(path, FileMode.Open, FileAccess.Read);
+        return File(stream, contentType, doc.FileName);
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var doc = await _db.Documents.FindAsync(id);
+        if (doc is null) throw new AppException("Document not found.", 404);
+
+        _storage.Delete(doc.FilePath);
+        _db.Documents.Remove(doc);
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+}
