@@ -11,6 +11,7 @@ import type {
 } from "../lib/types";
 import { runBadge, runLabel, statusBadge, statusLabel } from "../lib/badges";
 import { Avatar, Badge, Spinner, inputClass } from "../components/ui";
+import { Attachments } from "../components/Attachments";
 import { formatDateTime } from "../lib/format";
 
 function Section({ title, body }: { title: string; body?: string | null }) {
@@ -178,6 +179,9 @@ export function TestCaseDetail() {
             <Section title="Steps" body={data.steps} />
             <Section title="Expected result" body={data.expectedResult} />
           </div>
+
+          {/* Attachments & screenshots */}
+          <Attachments projectId={data.projectId} testCaseId={data.id} />
 
           {/* Run history */}
           <div className="rounded-xl border border-gray-200 bg-white p-5">

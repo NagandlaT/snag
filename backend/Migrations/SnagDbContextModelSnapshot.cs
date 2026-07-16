@@ -23,6 +23,10 @@ namespace Snag.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Caption")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -53,6 +57,9 @@ namespace Snag.Api.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("TestCaseId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("UploadedAt")
                         .HasColumnType("TEXT");
 
@@ -62,6 +69,8 @@ namespace Snag.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("TestCaseId");
 
                     b.HasIndex("UploadedById");
 
@@ -382,6 +391,11 @@ namespace Snag.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Snag.Api.Models.TestCase", "TestCase")
+                        .WithMany()
+                        .HasForeignKey("TestCaseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Snag.Api.Models.User", "UploadedBy")
                         .WithMany()
                         .HasForeignKey("UploadedById")
@@ -389,6 +403,8 @@ namespace Snag.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Project");
+
+                    b.Navigation("TestCase");
 
                     b.Navigation("UploadedBy");
                 });

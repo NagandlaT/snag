@@ -49,7 +49,14 @@ public static class Mapping
             t.LinkedIssueDto(), t.NeedsRetest, t.CreatedBy!.ToDto(), t.CreatedAt,
             t.Runs.OrderByDescending(r => r.RunAt).Select(r => r.ToDto()).ToList());
 
+    private static readonly string[] ImageExtensions = { ".png", ".jpg", ".jpeg", ".gif", ".webp" };
+
+    public static bool LooksLikeImage(this Document d) =>
+        (d.ContentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ?? false)
+        || ImageExtensions.Contains(Path.GetExtension(d.FileName).ToLowerInvariant());
+
     public static DocumentDto ToDto(this Document d) =>
         new(d.Id, d.ProjectId, d.Category, d.FileName, d.FileSizeBytes, d.ContentType,
+            d.Caption, d.TestCaseId, d.TestCase?.DisplayId, d.LooksLikeImage(),
             d.UploadedBy!.ToDto(), d.UploadedAt);
 }

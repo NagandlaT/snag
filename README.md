@@ -119,6 +119,11 @@ Snagit/
   linked issue.
 - **Documents**: multipart upload, 25 MB max, allow-list of
   pdf/doc(x)/xls(x)/ppt(x)/txt/md/png/jpg/zip; stored per project on disk.
+- **Test case attachments / screenshots**: files can be uploaded directly on a
+  test case (drag-drop, file picker, or paste a screenshot with Ctrl+V, with an
+  optional caption). They show inline as thumbnails on the test case and also
+  appear in the Documents tab with a "Linked to" reference — the same file in
+  both places, so deleting it removes it everywhere.
 - **Current user** is a header picker (no auth) persisted to `localStorage` and
   sent as the reporter/actor on writes. The selected **project** is likewise
   persisted and drives every page.

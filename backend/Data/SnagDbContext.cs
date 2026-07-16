@@ -87,5 +87,8 @@ public class SnagDbContext : DbContext
         b.Entity<Document>()
             .HasOne(d => d.UploadedBy).WithMany()
             .HasForeignKey(d => d.UploadedById).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<Document>()
+            .HasOne(d => d.TestCase).WithMany()
+            .HasForeignKey(d => d.TestCaseId).OnDelete(DeleteBehavior.SetNull);
     }
 }

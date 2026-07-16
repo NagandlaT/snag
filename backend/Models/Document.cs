@@ -25,6 +25,15 @@ public class Document
     [MaxLength(200)]
     public string? ContentType { get; set; }
 
+    // Optional short label for the file (screenshots often have gibberish names).
+    [MaxLength(200)]
+    public string? Caption { get; set; }
+
+    // Optional link to a test case; when set, the file is an attachment shown on
+    // that test case as well as in the project's Documents list.
+    public int? TestCaseId { get; set; }
+    public TestCase? TestCase { get; set; }
+
     public int UploadedById { get; set; }
     public User? UploadedBy { get; set; }
 

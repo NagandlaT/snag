@@ -22,15 +22,20 @@ public class DocumentsController : ControllerBase
         _storage = storage;
     }
 
-    // GET /api/documents?projectId=&category=
+    // GET /api/documents?projectId=&category=&testCaseId=
     [HttpGet]
     public async Task<ActionResult<IEnumerable<DocumentDto>>> List(
         [FromQuery] int? projectId,
-        [FromQuery] DocumentCategory? category)
+        [FromQuery] DocumentCategory? category,
+        [FromQuery] int? testCaseId)
     {
-        var q = _db.Documents.Include(d => d.UploadedBy).AsQueryable();
+        var q = _db.Documents
+            .Include(d => d.UploadedBy)
+            .Include(d => d.TestCase)
+            .AsQueryable();
         if (projectId is not null) q = q.Where(d => d.ProjectId == projectId);
         if (category is not null) q = q.Where(d => d.Category == category);
+        if (testCaseId is not null) q = q.Where(d => d.TestCaseId == testCaseId);
 
         var items = await q.OrderByDescending(d => d.UploadedAt)
             .Select(d => d.ToDto())
@@ -45,6 +50,8 @@ public class DocumentsController : ControllerBase
         [FromForm] int projectId,
         [FromForm] DocumentCategory category,
         [FromForm] int uploadedById,
+        [FromForm] int? testCaseId,
+        [FromForm] string? caption,
         IFormFile? file)
     {
         if (file is null || file.Length == 0)
@@ -61,6 +68,15 @@ public class DocumentsController : ControllerBase
         var user = await _db.Users.FindAsync(uploadedById)
             ?? throw new AppException("Uploader user not found.", 400);
 
+        TestCase? testCase = null;
+        if (testCaseId is not null)
+        {
+            testCase = await _db.TestCases.FindAsync(testCaseId.Value)
+                ?? throw new AppException("Test case not found.", 404);
+            if (testCase.ProjectId != project.Id)
+                throw new AppException("Test case belongs to a different project.", 400);
+        }
+
         await using var stream = file.OpenReadStream();
         var (stored, relative) = await _storage.SaveAsync(project.Key, file.FileName, stream);
 
@@ -73,6 +89,8 @@ public class DocumentsController : ControllerBase
             FilePath = relative,
             FileSizeBytes = file.Length,
             ContentType = file.ContentType,
+            Caption = string.IsNullOrWhiteSpace(caption) ? null : caption.Trim(),
+            TestCaseId = testCase?.Id,
             UploadedById = user.Id,
             UploadedAt = DateTime.UtcNow
         };
@@ -80,6 +98,7 @@ public class DocumentsController : ControllerBase
         await _db.SaveChangesAsync();
 
         doc.UploadedBy = user;
+        doc.TestCase = testCase;
         return CreatedAtAction(nameof(List), new { id = doc.Id }, doc.ToDto());
     }
 

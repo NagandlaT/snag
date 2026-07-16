@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useApp } from "../context/AppContext";
 import { api, apiErrorMessage } from "../lib/api";
@@ -205,6 +206,7 @@ export function Documents() {
               <tr className="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500">
                 <th className="px-4 py-2.5 font-medium">Name</th>
                 <th className="px-4 py-2.5 font-medium">Category</th>
+                <th className="px-4 py-2.5 font-medium">Linked to</th>
                 <th className="px-4 py-2.5 font-medium">Size</th>
                 <th className="px-4 py-2.5 font-medium">Uploaded by</th>
                 <th className="px-4 py-2.5 font-medium">Date</th>
@@ -216,14 +218,49 @@ export function Documents() {
                 <tr key={d.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3">
                     <span className="flex items-center gap-2">
-                      <span>{fileIcon(d.fileName)}</span>
-                      <span className="text-gray-900">{d.fileName}</span>
+                      {d.isImage ? (
+                        <a
+                          href={`${API_BASE_URL}/documents/${d.id}/download`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <img
+                            src={`${API_BASE_URL}/documents/${d.id}/download`}
+                            alt={d.caption ?? d.fileName}
+                            className="h-9 w-9 rounded border border-gray-200 object-cover"
+                          />
+                        </a>
+                      ) : (
+                        <span>{fileIcon(d.fileName)}</span>
+                      )}
+                      <span>
+                        <span className="block text-gray-900">
+                          {d.caption ?? d.fileName}
+                        </span>
+                        {d.caption && (
+                          <span className="block text-xs text-gray-400">
+                            {d.fileName}
+                          </span>
+                        )}
+                      </span>
                     </span>
                   </td>
                   <td className="px-4 py-3">
                     <Badge className="bg-gray-100 text-gray-600 ring-gray-200">
                       {categoryLabel[d.category]}
                     </Badge>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    {d.testCaseId && d.testCaseDisplayId ? (
+                      <Link
+                        to={`/test-cases/${d.testCaseId}`}
+                        className="font-mono text-xs font-medium text-indigo-600 hover:underline"
+                      >
+                        {d.testCaseDisplayId}
+                      </Link>
+                    ) : (
+                      <span className="text-xs text-gray-400">—</span>
+                    )}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-gray-600">
                     {formatBytes(d.fileSizeBytes)}

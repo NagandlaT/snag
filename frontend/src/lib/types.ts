@@ -134,6 +134,10 @@ export interface DocumentItem {
   fileName: string;
   fileSizeBytes: number;
   contentType?: string | null;
+  caption?: string | null;
+  testCaseId?: number | null;
+  testCaseDisplayId?: string | null;
+  isImage: boolean;
   uploadedBy: User;
   uploadedAt: string;
 }

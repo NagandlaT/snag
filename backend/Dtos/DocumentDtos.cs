@@ -5,4 +5,5 @@ namespace Snag.Api.Dtos;
 public record DocumentDto(
     int Id, int ProjectId, DocumentCategory Category,
     string FileName, long FileSizeBytes, string? ContentType,
+    string? Caption, int? TestCaseId, string? TestCaseDisplayId, bool IsImage,
     UserDto UploadedBy, DateTime UploadedAt);
