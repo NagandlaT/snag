@@ -5,62 +5,61 @@ import { api, apiErrorMessage } from "../lib/api";
 import { API_BASE_URL } from "../config";
 import { useApp } from "../context/AppContext";
 import type { DocumentItem } from "../lib/types";
-import { formatBytes } from "../lib/format";
-import { inputClass } from "./ui";
 
 const ACCEPT =
   ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.png,.jpg,.jpeg,.zip";
 
-function fileIcon(name: string): string {
-  const ext = name.split(".").pop()?.toLowerCase();
-  if (["pdf"].includes(ext ?? "")) return "📕";
-  if (["doc", "docx"].includes(ext ?? "")) return "📘";
-  if (["xls", "xlsx"].includes(ext ?? "")) return "📗";
-  if (["ppt", "pptx"].includes(ext ?? "")) return "📙";
-  if (["zip"].includes(ext ?? "")) return "🗜️";
-  return "📄";
-}
-
 /**
- * Upload + gallery of files attached to a test case. Each file is stored as a
- * project Document (category TestCases) linked to this test case, so it also
- * appears in the Documents tab.
+ * Compact list of files attached to a test case OR an issue, rendered as a small
+ * sidebar card: a numbered list of links (click to open the file). Each file is
+ * stored as a project Document linked to that record, so it also appears in the
+ * Documents tab. Pass exactly one of testCaseId / issueId. `readOnly` hides the
+ * add/remove controls (used to surface a linked test's screenshots on an issue).
  */
 export function Attachments({
   projectId,
   testCaseId,
+  issueId,
+  readOnly = false,
+  title = "Attachments",
 }: {
   projectId: number;
-  testCaseId: number;
+  testCaseId?: number;
+  issueId?: number;
+  readOnly?: boolean;
+  title?: string;
 }) {
   const { currentUser } = useApp();
   const qc = useQueryClient();
-  const [caption, setCaption] = useState("");
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  const scopeKey = testCaseId ? `testcase-${testCaseId}` : `issue-${issueId}`;
+  const scopeQuery = testCaseId
+    ? `testCaseId=${testCaseId}`
+    : `issueId=${issueId}`;
+  const category = testCaseId ? "TestCases" : "BugReport";
+
   const { data, isLoading } = useQuery({
-    queryKey: ["documents", "testcase", testCaseId],
+    queryKey: ["documents", scopeKey],
     queryFn: async () =>
       (
         await api.get<DocumentItem[]>(
-          `/documents?projectId=${projectId}&testCaseId=${testCaseId}`
+          `/documents?projectId=${projectId}&${scopeQuery}`
         )
       ).data,
   });
 
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ["documents"] });
-  };
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["documents"] });
 
   const uploadMutation = useMutation({
-    mutationFn: async ({ file, cap }: { file: File; cap: string }) => {
+    mutationFn: async (file: File) => {
       const form = new FormData();
       form.append("projectId", String(projectId));
-      form.append("category", "TestCases");
+      form.append("category", category);
       form.append("uploadedById", String(currentUser!.id));
-      form.append("testCaseId", String(testCaseId));
-      if (cap.trim()) form.append("caption", cap.trim());
+      if (testCaseId) form.append("testCaseId", String(testCaseId));
+      if (issueId) form.append("issueId", String(issueId));
       form.append("file", file);
       return (
         await api.post<DocumentItem>("/documents", form, {
@@ -70,7 +69,6 @@ export function Attachments({
     },
     onSuccess: (doc) => {
       toast.success(`Attached ${doc.fileName}`);
-      setCaption("");
       invalidate();
     },
     onError: (err) => toast.error(apiErrorMessage(err)),
@@ -87,13 +85,13 @@ export function Attachments({
 
   const handleFiles = (files: FileList | File[] | null) => {
     if (!files) return;
-    const cap = caption;
-    Array.from(files).forEach((f) => uploadMutation.mutate({ file: f, cap }));
+    Array.from(files).forEach((f) => uploadMutation.mutate(f));
   };
 
-  // Paste-from-clipboard: grab an image and upload it while this component is
-  // on screen (great for testers pasting a screenshot).
+  // Paste-from-clipboard: grab an image and upload it while this card is on
+  // screen (great for testers pasting a screenshot).
   useEffect(() => {
+    if (readOnly) return;
     const onPaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
       if (!items) return;
@@ -102,10 +100,11 @@ export function Attachments({
           const blob = item.getAsFile();
           if (blob) {
             const ext = item.type.split("/")[1] || "png";
-            const file = new File([blob], `screenshot-${Date.now()}.${ext}`, {
-              type: item.type,
-            });
-            uploadMutation.mutate({ file, cap: caption });
+            uploadMutation.mutate(
+              new File([blob], `screenshot-${Date.now()}.${ext}`, {
+                type: item.type,
+              })
+            );
           }
         }
       }
@@ -113,119 +112,91 @@ export function Attachments({
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [caption, currentUser, projectId, testCaseId]);
+  }, [currentUser, projectId, testCaseId, issueId, readOnly]);
 
-  const imgUrl = (id: number) => `${API_BASE_URL}/documents/${id}/download`;
+  const fileUrl = (id: number) => `${API_BASE_URL}/documents/${id}/download`;
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5">
-      <h2 className="mb-3 text-sm font-semibold text-gray-900">
-        Attachments &amp; screenshots ({data?.length ?? 0})
-      </h2>
-
-      <div className="space-y-2">
-        <input
-          className={inputClass}
-          placeholder="Caption (optional) — applies to the next file you add"
-          value={caption}
-          maxLength={200}
-          onChange={(e) => setCaption(e.target.value)}
-        />
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragging(false);
-            handleFiles(e.dataTransfer.files);
-          }}
-          className={`rounded-lg border-2 border-dashed p-4 text-center text-sm transition-colors ${
-            dragging
-              ? "border-indigo-400 bg-indigo-50"
-              : "border-gray-300 bg-gray-50"
-          }`}
-        >
-          <p className="text-gray-600">
-            Drag &amp; drop, paste a screenshot (Ctrl+V), or{" "}
-            <button
-              onClick={() => fileInput.current?.click()}
-              className="font-medium text-indigo-600 hover:underline"
-            >
-              browse
-            </button>
-          </p>
-          {uploadMutation.isPending && (
-            <p className="mt-1 text-xs text-gray-400">Uploading…</p>
-          )}
-          <input
-            ref={fileInput}
-            type="file"
-            accept={ACCEPT}
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              handleFiles(e.target.files);
-              e.target.value = "";
-            }}
-          />
-        </div>
+    <div
+      onDragOver={readOnly ? undefined : (e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={readOnly ? undefined : () => setDragging(false)}
+      onDrop={readOnly ? undefined : (e) => {
+        e.preventDefault();
+        setDragging(false);
+        handleFiles(e.dataTransfer.files);
+      }}
+      className={`rounded-xl border bg-white p-4 transition-colors ${
+        dragging ? "border-indigo-400 bg-indigo-50" : "border-gray-200"
+      }`}
+    >
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="text-xs font-medium uppercase tracking-wide text-gray-400">
+          {title} ({data?.length ?? 0})
+        </h3>
+        {!readOnly && (
+          <button
+            onClick={() => fileInput.current?.click()}
+            className="rounded px-1.5 py-0.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50"
+            title="Add a file — you can also drag or paste (Ctrl+V)"
+          >
+            {uploadMutation.isPending ? "Uploading…" : "+ Add"}
+          </button>
+        )}
       </div>
 
       {isLoading ? (
-        <p className="mt-4 text-sm text-gray-400">Loading attachments…</p>
+        <p className="text-sm text-gray-400">Loading…</p>
       ) : !data || data.length === 0 ? (
-        <p className="mt-4 text-sm text-gray-400">No attachments yet.</p>
+        <p className="text-sm text-gray-400">
+          {readOnly ? "None." : "No files yet — drag, paste, or “+ Add”."}
+        </p>
       ) : (
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {data.map((d) => (
-            <div
-              key={d.id}
-              className="group relative overflow-hidden rounded-lg border border-gray-200"
-            >
+        <ol className="space-y-1 text-sm">
+          {data.map((d, idx) => (
+            <li key={d.id} className="group flex items-center gap-1.5">
+              <span className="w-4 flex-shrink-0 text-right text-xs text-gray-400">
+                {idx + 1}.
+              </span>
               <a
-                href={imgUrl(d.id)}
+                href={fileUrl(d.id)}
                 target="_blank"
                 rel="noreferrer"
-                title={d.caption ?? d.fileName}
-                className="block"
+                title={d.fileName}
+                className="min-w-0 flex-1 truncate text-indigo-600 hover:underline"
               >
-                {d.isImage ? (
-                  <img
-                    src={imgUrl(d.id)}
-                    alt={d.caption ?? d.fileName}
-                    className="h-28 w-full bg-gray-50 object-contain"
-                  />
-                ) : (
-                  <div className="flex h-28 w-full items-center justify-center bg-gray-50 text-4xl">
-                    {fileIcon(d.fileName)}
-                  </div>
-                )}
+                {d.caption ?? d.fileName}
               </a>
-              <button
-                onClick={() => {
-                  if (window.confirm(`Remove "${d.caption ?? d.fileName}"?`))
-                    deleteMutation.mutate(d.id);
-                }}
-                className="absolute right-1 top-1 rounded-md bg-white/90 px-1.5 py-0.5 text-xs text-red-600 opacity-0 shadow-sm transition-opacity group-hover:opacity-100"
-                title="Remove"
-              >
-                ✕
-              </button>
-              <div className="px-2 py-1.5">
-                <p className="truncate text-xs font-medium text-gray-700">
-                  {d.caption ?? d.fileName}
-                </p>
-                <p className="truncate text-[11px] text-gray-400">
-                  {formatBytes(d.fileSizeBytes)} · {d.uploadedBy.name}
-                </p>
-              </div>
-            </div>
+              {!readOnly && (
+                <button
+                  onClick={() => {
+                    if (window.confirm(`Remove "${d.caption ?? d.fileName}"?`))
+                      deleteMutation.mutate(d.id);
+                  }}
+                  className="flex-shrink-0 text-xs text-gray-300 opacity-0 transition-opacity hover:text-red-600 group-hover:opacity-100"
+                  title="Remove"
+                >
+                  ✕
+                </button>
+              )}
+            </li>
           ))}
-        </div>
+        </ol>
       )}
+
+      <input
+        ref={fileInput}
+        type="file"
+        accept={ACCEPT}
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          handleFiles(e.target.files);
+          e.target.value = "";
+        }}
+      />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import type { RunStatus, TestCase } from "../lib/types";
 import { runBadge, runLabel } from "../lib/badges";
 import { Badge, EmptyState, Field, Modal, Spinner, inputClass } from "../components/ui";
 import { formatDateTime } from "../lib/format";
+import { csvDateStamp, downloadCsv } from "../lib/csv";
 
 function NewTestCaseModal({
   open,
@@ -142,6 +143,24 @@ export function TestCases() {
     queryFn: async () => (await api.get<TestCase[]>(`/testcases?${query}`)).data,
   });
 
+  const exportCsv = () => {
+    const headers = [
+      "ID", "Title", "Last run", "Run by", "Run at",
+      "Linked issue", "Needs retest", "Created by", "Created",
+    ];
+    const csvRows = (data ?? []).map((t) => [
+      t.displayId, t.title, runLabel[t.lastRunStatus],
+      t.lastRunBy?.name ?? "", t.lastRunAt ? formatDateTime(t.lastRunAt) : "",
+      t.linkedIssue?.displayId ?? "", t.needsRetest ? "Yes" : "No",
+      t.createdBy.name, formatDateTime(t.createdAt),
+    ]);
+    downloadCsv(
+      `${currentProject!.key}-testcases-${csvDateStamp()}.csv`,
+      headers,
+      csvRows
+    );
+  };
+
   const selectClass =
     "rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-700 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500";
 
@@ -152,12 +171,22 @@ export function TestCases() {
           <h1 className="text-xl font-semibold text-gray-900">Test cases</h1>
           <p className="text-sm text-gray-500">{currentProject!.name}</p>
         </div>
-        <button
-          onClick={() => setCreateOpen(true)}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-        >
-          + New test case
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={exportCsv}
+            disabled={!data || data.length === 0}
+            className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+            title="Download the current list as a CSV (opens in Excel)"
+          >
+            Export
+          </button>
+          <button
+            onClick={() => setCreateOpen(true)}
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+          >
+            + New test case
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

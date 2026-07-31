@@ -17,6 +17,7 @@ import {
   statusLabel,
 } from "../lib/badges";
 import { Avatar, Badge, Spinner } from "../components/ui";
+import { Attachments } from "../components/Attachments";
 import { formatDateTime, relativeTime } from "../lib/format";
 
 export function IssueDetail() {
@@ -369,6 +370,20 @@ export function IssueDetail() {
               </div>
             )}
           </div>
+
+          {/* Attachments (compact, in the sidebar) */}
+          <Attachments projectId={data.projectId} issueId={data.id} />
+
+          {/* Read-only: files from any linked test case */}
+          {data.linkedTestCases.map((tc) => (
+            <Attachments
+              key={tc.id}
+              projectId={data.projectId}
+              testCaseId={tc.id}
+              readOnly
+              title={`From linked test ${tc.displayId}`}
+            />
+          ))}
         </div>
       </div>
     </div>

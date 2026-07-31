@@ -34,6 +34,11 @@ public class Document
     public int? TestCaseId { get; set; }
     public TestCase? TestCase { get; set; }
 
+    // Optional link to an issue; when set, the file is an attachment shown on
+    // that issue as well as in the project's Documents list.
+    public int? IssueId { get; set; }
+    public Issue? Issue { get; set; }
+
     public int UploadedById { get; set; }
     public User? UploadedBy { get; set; }
 

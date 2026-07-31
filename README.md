@@ -107,6 +107,16 @@ Snagit/
   Moving to Resolved stamps `ResolvedAt`; Reopening clears it. Every status or
   assignee change is written to the issue history / audit trail.
 - **Display IDs** are per-project sequences: `HAL-0001`, `HAL-TC-1`.
+- **Dashboard drill-down**: the summary cards, priority chips, and assignee bars
+  are clickable — each opens the Issues list pre-filtered (via URL query params)
+  to matching issues. Includes an "Open (active)" status group (New/Assigned/
+  Reopened) and an "Unassigned" assignee filter.
+- **"My issues"**: a card on the Dashboard shows how many issues are assigned to
+  the current header user (open / total) and links to them; the Issues page also
+  has a one-click "My issues" toggle for the same filter.
+- **Export to CSV/Excel**: the Issues and Test Cases pages each have an "Export"
+  button that downloads the current (filtered) list as a UTF-8 CSV that opens
+  cleanly in Excel.
 - **Failed test → bug**: recording a `Fail` run exposes "Create linked issue",
   which creates a Bug titled `Test failed: {title}` pre-filled with the test's
   steps and expected result, and links them.
@@ -119,11 +129,16 @@ Snagit/
   linked issue.
 - **Documents**: multipart upload, 25 MB max, allow-list of
   pdf/doc(x)/xls(x)/ppt(x)/txt/md/png/jpg/zip; stored per project on disk.
-- **Test case attachments / screenshots**: files can be uploaded directly on a
-  test case (drag-drop, file picker, or paste a screenshot with Ctrl+V, with an
-  optional caption). They show inline as thumbnails on the test case and also
-  appear in the Documents tab with a "Linked to" reference — the same file in
-  both places, so deleting it removes it everywhere.
+- **Attachments / screenshots on test cases and issues**: files can be uploaded
+  directly on a test case or an issue (drag-drop, file picker, or paste a
+  screenshot with Ctrl+V, with an optional caption), and can be attached in the
+  New Issue form (uploaded once the issue is created). They show in the detail
+  sidebar as a compact numbered list of links (click to open the file; "+ Add",
+  drag, or paste to attach) and also appear in the Documents tab with a
+  "Linked to" reference —
+  the same file in both places, so deleting it removes it everywhere. An issue
+  created from a failed test also shows that test's screenshots read-only, so the
+  developer sees the tester's evidence without leaving the issue.
 - **Current user** is a header picker (no auth) persisted to `localStorage` and
   sent as the reporter/actor on writes. The selected **project** is likewise
   persisted and drives every page.

@@ -180,9 +180,6 @@ export function TestCaseDetail() {
             <Section title="Expected result" body={data.expectedResult} />
           </div>
 
-          {/* Attachments & screenshots */}
-          <Attachments projectId={data.projectId} testCaseId={data.id} />
-
           {/* Run history */}
           <div className="rounded-xl border border-gray-200 bg-white p-5">
             <h2 className="mb-3 text-sm font-semibold text-gray-900">
@@ -362,6 +359,9 @@ export function TestCaseDetail() {
               </div>
             )}
           </div>
+
+          {/* Attachments (compact, in the sidebar) */}
+          <Attachments projectId={data.projectId} testCaseId={data.id} />
         </div>
       </div>
     </div>

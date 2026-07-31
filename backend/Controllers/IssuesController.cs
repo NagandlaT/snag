@@ -58,7 +58,10 @@ public class IssuesController : ControllerBase
     {
         var issue = await LoadDetail(id);
         if (issue is null) throw new AppException("Issue not found.", 404);
-        return Ok(issue.ToDetail());
+        var linkedTestCases = await _db.TestCases
+            .Where(t => t.LinkedIssueId == id)
+            .ToListAsync();
+        return Ok(issue.ToDetail(linkedTestCases));
     }
 
     [HttpPost]

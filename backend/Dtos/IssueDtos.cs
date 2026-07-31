@@ -14,6 +14,8 @@ public record IssueCommentDto(int Id, UserDto User, string Body, DateTime Create
 public record IssueHistoryDto(int Id, UserDto User, string Field,
     string? OldValue, string? NewValue, DateTime ChangedAt);
 
+public record LinkedTestCaseDto(int Id, string DisplayId);
+
 public record IssueDetailDto(
     int Id, string DisplayId, int ProjectId, string Title, string? Description,
     IssueType Type, Priority Priority, Severity Severity, IssueStatus Status,
@@ -21,7 +23,8 @@ public record IssueDetailDto(
     DateTime CreatedAt, DateTime UpdatedAt, DateTime? ResolvedAt,
     IReadOnlyList<IssueStatus> AllowedNextStatuses,
     IReadOnlyList<IssueCommentDto> Comments,
-    IReadOnlyList<IssueHistoryDto> History);
+    IReadOnlyList<IssueHistoryDto> History,
+    IReadOnlyList<LinkedTestCaseDto> LinkedTestCases);
 
 public class CreateIssueDto
 {

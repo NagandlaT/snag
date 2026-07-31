@@ -19,7 +19,7 @@ public static class Mapping
             i.Status, i.Assignee.ToDtoOrNull(), i.Reporter!.ToDto(),
             i.CreatedAt, i.UpdatedAt, i.ResolvedAt);
 
-    public static IssueDetailDto ToDetail(this Issue i) =>
+    public static IssueDetailDto ToDetail(this Issue i, IEnumerable<TestCase>? linkedTestCases = null) =>
         new(i.Id, i.DisplayId, i.ProjectId, i.Title, i.Description,
             i.Type, i.Priority, i.Severity, i.Status,
             i.Reporter!.ToDto(), i.Assignee.ToDtoOrNull(),
@@ -28,7 +28,9 @@ public static class Mapping
             i.Comments.OrderBy(c => c.CreatedAt)
                 .Select(c => new IssueCommentDto(c.Id, c.User!.ToDto(), c.Body, c.CreatedAt)).ToList(),
             i.History.OrderByDescending(h => h.ChangedAt)
-                .Select(h => new IssueHistoryDto(h.Id, h.User!.ToDto(), h.Field, h.OldValue, h.NewValue, h.ChangedAt)).ToList());
+                .Select(h => new IssueHistoryDto(h.Id, h.User!.ToDto(), h.Field, h.OldValue, h.NewValue, h.ChangedAt)).ToList(),
+            (linkedTestCases ?? Enumerable.Empty<TestCase>())
+                .Select(t => new LinkedTestCaseDto(t.Id, t.DisplayId)).ToList());
 
     private static LinkedIssueDto? LinkedIssueDto(this TestCase t) =>
         t.LinkedIssue is null
@@ -57,6 +59,8 @@ public static class Mapping
 
     public static DocumentDto ToDto(this Document d) =>
         new(d.Id, d.ProjectId, d.Category, d.FileName, d.FileSizeBytes, d.ContentType,
-            d.Caption, d.TestCaseId, d.TestCase?.DisplayId, d.LooksLikeImage(),
-            d.UploadedBy!.ToDto(), d.UploadedAt);
+            d.Caption,
+            d.TestCaseId, d.TestCase?.DisplayId,
+            d.IssueId, d.Issue?.DisplayId,
+            d.LooksLikeImage(), d.UploadedBy!.ToDto(), d.UploadedAt);
 }

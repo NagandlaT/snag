@@ -22,20 +22,23 @@ public class DocumentsController : ControllerBase
         _storage = storage;
     }
 
-    // GET /api/documents?projectId=&category=&testCaseId=
+    // GET /api/documents?projectId=&category=&testCaseId=&issueId=
     [HttpGet]
     public async Task<ActionResult<IEnumerable<DocumentDto>>> List(
         [FromQuery] int? projectId,
         [FromQuery] DocumentCategory? category,
-        [FromQuery] int? testCaseId)
+        [FromQuery] int? testCaseId,
+        [FromQuery] int? issueId)
     {
         var q = _db.Documents
             .Include(d => d.UploadedBy)
             .Include(d => d.TestCase)
+            .Include(d => d.Issue)
             .AsQueryable();
         if (projectId is not null) q = q.Where(d => d.ProjectId == projectId);
         if (category is not null) q = q.Where(d => d.Category == category);
         if (testCaseId is not null) q = q.Where(d => d.TestCaseId == testCaseId);
+        if (issueId is not null) q = q.Where(d => d.IssueId == issueId);
 
         var items = await q.OrderByDescending(d => d.UploadedAt)
             .Select(d => d.ToDto())
@@ -51,6 +54,7 @@ public class DocumentsController : ControllerBase
         [FromForm] DocumentCategory category,
         [FromForm] int uploadedById,
         [FromForm] int? testCaseId,
+        [FromForm] int? issueId,
         [FromForm] string? caption,
         IFormFile? file)
     {
@@ -77,6 +81,15 @@ public class DocumentsController : ControllerBase
                 throw new AppException("Test case belongs to a different project.", 400);
         }
 
+        Issue? issue = null;
+        if (issueId is not null)
+        {
+            issue = await _db.Issues.FindAsync(issueId.Value)
+                ?? throw new AppException("Issue not found.", 404);
+            if (issue.ProjectId != project.Id)
+                throw new AppException("Issue belongs to a different project.", 400);
+        }
+
         await using var stream = file.OpenReadStream();
         var (stored, relative) = await _storage.SaveAsync(project.Key, file.FileName, stream);
 
@@ -91,6 +104,7 @@ public class DocumentsController : ControllerBase
             ContentType = file.ContentType,
             Caption = string.IsNullOrWhiteSpace(caption) ? null : caption.Trim(),
             TestCaseId = testCase?.Id,
+            IssueId = issue?.Id,
             UploadedById = user.Id,
             UploadedAt = DateTime.UtcNow
         };
@@ -99,6 +113,7 @@ public class DocumentsController : ControllerBase
 
         doc.UploadedBy = user;
         doc.TestCase = testCase;
+        doc.Issue = issue;
         return CreatedAtAction(nameof(List), new { id = doc.Id }, doc.ToDto());
     }
 

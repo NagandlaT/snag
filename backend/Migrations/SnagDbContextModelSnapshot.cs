@@ -49,6 +49,9 @@ namespace Snag.Api.Migrations
                     b.Property<long>("FileSizeBytes")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("IssueId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("ProjectId")
                         .HasColumnType("INTEGER");
 
@@ -67,6 +70,8 @@ namespace Snag.Api.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("IssueId");
 
                     b.HasIndex("ProjectId");
 
@@ -385,6 +390,11 @@ namespace Snag.Api.Migrations
 
             modelBuilder.Entity("Snag.Api.Models.Document", b =>
                 {
+                    b.HasOne("Snag.Api.Models.Issue", "Issue")
+                        .WithMany()
+                        .HasForeignKey("IssueId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Snag.Api.Models.Project", "Project")
                         .WithMany("Documents")
                         .HasForeignKey("ProjectId")
@@ -401,6 +411,8 @@ namespace Snag.Api.Migrations
                         .HasForeignKey("UploadedById")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Issue");
 
                     b.Navigation("Project");
 

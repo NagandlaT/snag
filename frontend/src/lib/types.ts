@@ -88,12 +88,18 @@ export interface IssueDetail {
   allowedNextStatuses: IssueStatus[];
   comments: IssueComment[];
   history: IssueHistory[];
+  linkedTestCases: LinkedTestCase[];
 }
 
 export interface LinkedIssue {
   id: number;
   displayId: string;
   status: IssueStatus;
+}
+
+export interface LinkedTestCase {
+  id: number;
+  displayId: string;
 }
 
 export interface TestCase {
@@ -137,6 +143,8 @@ export interface DocumentItem {
   caption?: string | null;
   testCaseId?: number | null;
   testCaseDisplayId?: string | null;
+  issueId?: number | null;
+  issueDisplayId?: string | null;
   isImage: boolean;
   uploadedBy: User;
   uploadedAt: string;

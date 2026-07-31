@@ -258,6 +258,13 @@ export function Documents() {
                       >
                         {d.testCaseDisplayId}
                       </Link>
+                    ) : d.issueId && d.issueDisplayId ? (
+                      <Link
+                        to={`/issues/${d.issueId}`}
+                        className="font-mono text-xs font-medium text-indigo-600 hover:underline"
+                      >
+                        {d.issueDisplayId}
+                      </Link>
                     ) : (
                       <span className="text-xs text-gray-400">—</span>
                     )}
