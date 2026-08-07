@@ -2,8 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { api } from "../lib/api";
-import type { Dashboard as DashboardData, Priority } from "../lib/types";
-import { Spinner } from "../components/ui";
+import type {
+  Dashboard as DashboardData,
+  IssueListItem,
+  Priority,
+} from "../lib/types";
+import { Avatar, Spinner } from "../components/ui";
 import { priorityBadge } from "../lib/badges";
 import { relativeTime } from "../lib/format";
 
@@ -11,18 +15,23 @@ function StatCard({
   label,
   value,
   accent,
+  to,
 }: {
   label: string;
   value: number;
   accent?: string;
+  to: string;
 }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4">
+    <Link
+      to={to}
+      className="block rounded-xl border border-gray-200 bg-white p-4 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40"
+    >
       <div className={`text-3xl font-semibold ${accent ?? "text-gray-900"}`}>
         {value}
       </div>
       <div className="mt-1 text-sm text-gray-500">{label}</div>
-    </div>
+    </Link>
   );
 }
 
@@ -37,7 +46,13 @@ function activitySentence(a: DashboardData["recentActivity"][number]): string {
 }
 
 export function Dashboard() {
-  const { currentProject } = useApp();
+  const { currentProject, currentUser, users } = useApp();
+
+  const assigneeLink = (label: string) => {
+    if (label === "Unassigned") return "/issues?assigneeId=unassigned";
+    const u = users.find((x) => x.name === label);
+    return u ? `/issues?assigneeId=${u.id}` : "/issues";
+  };
   const projectId = currentProject!.id;
 
   const { data, isLoading } = useQuery({
@@ -45,6 +60,23 @@ export function Dashboard() {
     queryFn: async () =>
       (await api.get<DashboardData>(`/dashboard?projectId=${projectId}`)).data,
   });
+
+  // Issues assigned to the current header user, for the "My issues" card.
+  const { data: myIssues } = useQuery({
+    queryKey: ["issues", "mine", projectId, currentUser?.id],
+    enabled: !!currentUser,
+    queryFn: async () =>
+      (
+        await api.get<IssueListItem[]>(
+          `/issues?projectId=${projectId}&assigneeId=${currentUser!.id}`
+        )
+      ).data,
+  });
+  const openStatuses = ["New", "Assigned", "Reopened"];
+  const myTotal = myIssues?.length ?? 0;
+  const myOpen = (myIssues ?? []).filter((i) =>
+    openStatuses.includes(i.status)
+  ).length;
 
   if (isLoading || !data) return <Spinner label="Loading dashboard…" />;
 
@@ -59,15 +91,43 @@ export function Dashboard() {
         </p>
       </div>
 
+      {currentUser && (
+        <Link
+          to={`/issues?assigneeId=${currentUser.id}`}
+          className="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50 p-4 transition-colors hover:bg-indigo-100"
+        >
+          <div className="flex items-center gap-3">
+            <Avatar user={currentUser} size={40} />
+            <div>
+              <div className="text-sm font-semibold text-gray-900">
+                My issues
+              </div>
+              <div className="text-xs text-gray-600">
+                {myTotal === 0
+                  ? `Nothing assigned to ${currentUser.name}`
+                  : `${myOpen} open · ${myTotal} total assigned to ${currentUser.name}`}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-3xl font-semibold text-indigo-700">
+              {myTotal}
+            </span>
+            <span className="text-indigo-400">→</span>
+          </div>
+        </Link>
+      )}
+
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Open issues" value={data.openIssues} accent="text-indigo-600" />
-        <StatCard label="In progress" value={data.inProgress} accent="text-blue-600" />
+        <StatCard label="Open issues" value={data.openIssues} accent="text-indigo-600" to="/issues?status=Open" />
+        <StatCard label="In progress" value={data.inProgress} accent="text-blue-600" to="/issues?status=InProgress" />
         <StatCard
           label="Resolved · awaiting retest"
           value={data.resolvedAwaitingRetest}
           accent="text-green-600"
+          to="/issues?status=Resolved"
         />
-        <StatCard label="Closed this month" value={data.closedThisMonth} />
+        <StatCard label="Closed this month" value={data.closedThisMonth} to="/issues?status=Closed" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -77,15 +137,16 @@ export function Dashboard() {
           </h2>
           <div className="flex flex-wrap gap-2">
             {data.byPriority.map((p) => (
-              <span
+              <Link
                 key={p.label}
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${
+                to={`/issues?priority=${p.label}`}
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset transition-opacity hover:opacity-80 ${
                   priorityBadge[p.label as Priority]
                 }`}
               >
                 {p.label}
                 <span className="font-bold">{p.count}</span>
-              </span>
+              </Link>
             ))}
           </div>
         </div>
@@ -97,9 +158,13 @@ export function Dashboard() {
           {data.byAssignee.length === 0 ? (
             <p className="text-sm text-gray-400">No issues yet.</p>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-1">
               {data.byAssignee.map((a) => (
-                <div key={a.label} className="flex items-center gap-2">
+                <Link
+                  key={a.label}
+                  to={assigneeLink(a.label)}
+                  className="flex items-center gap-2 rounded-md px-1 py-1 hover:bg-gray-50"
+                >
                   <span className="w-28 truncate text-xs text-gray-600">
                     {a.label}
                   </span>
@@ -112,7 +177,7 @@ export function Dashboard() {
                   <span className="w-6 text-right text-xs font-medium text-gray-700">
                     {a.count}
                   </span>
-                </div>
+                </Link>
               ))}
             </div>
           )}

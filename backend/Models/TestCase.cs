@@ -13,6 +13,10 @@ public class TestCase
     public int ProjectId { get; set; }
     public Project? Project { get; set; }
 
+    // Feature / area this test case belongs to (optional).
+    public int? ComponentId { get; set; }
+    public Component? Component { get; set; }
+
     [Required, MaxLength(200)]
     public string Title { get; set; } = string.Empty;
 

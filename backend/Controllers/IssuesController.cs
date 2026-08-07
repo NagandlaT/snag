@@ -29,11 +29,13 @@ public class IssuesController : ControllerBase
         [FromQuery] int? assigneeId,
         [FromQuery] IssueType? type,
         [FromQuery] Priority? priority,
+        [FromQuery] int? componentId,
         [FromQuery] string? search)
     {
         var q = _db.Issues
             .Include(i => i.Reporter)
             .Include(i => i.Assignee)
+            .Include(i => i.Component)
             .AsQueryable();
 
         if (projectId is not null) q = q.Where(i => i.ProjectId == projectId);
@@ -41,6 +43,7 @@ public class IssuesController : ControllerBase
         if (assigneeId is not null) q = q.Where(i => i.AssigneeId == assigneeId);
         if (type is not null) q = q.Where(i => i.Type == type);
         if (priority is not null) q = q.Where(i => i.Priority == priority);
+        if (componentId is not null) q = q.Where(i => i.ComponentId == componentId);
         if (!string.IsNullOrWhiteSpace(search))
         {
             var s = search.Trim();
@@ -58,7 +61,10 @@ public class IssuesController : ControllerBase
     {
         var issue = await LoadDetail(id);
         if (issue is null) throw new AppException("Issue not found.", 404);
-        return Ok(issue.ToDetail());
+        var linkedTestCases = await _db.TestCases
+            .Where(t => t.LinkedIssueId == id)
+            .ToListAsync();
+        return Ok(issue.ToDetail(linkedTestCases));
     }
 
     [HttpPost]
@@ -68,6 +74,7 @@ public class IssuesController : ControllerBase
             ?? throw new AppException("Project not found.", 404);
         await EnsureUser(dto.ReporterId, "Reporter");
         if (dto.AssigneeId is not null) await EnsureUser(dto.AssigneeId.Value, "Assignee");
+        await EnsureComponent(dto.ComponentId, project.Id);
 
         var now = DateTime.UtcNow;
         var issue = new Issue
@@ -81,6 +88,7 @@ public class IssuesController : ControllerBase
             Severity = dto.Severity,
             ReporterId = dto.ReporterId,
             AssigneeId = dto.AssigneeId,
+            ComponentId = dto.ComponentId,
             // Setting an assignee at creation moves New -> Assigned.
             Status = dto.AssigneeId is not null ? IssueStatus.Assigned : IssueStatus.New,
             CreatedAt = now,
@@ -99,12 +107,14 @@ public class IssuesController : ControllerBase
         var issue = await _db.Issues.FindAsync(id);
         if (issue is null) throw new AppException("Issue not found.", 404);
         await EnsureUser(dto.ActorId, "Actor");
+        await EnsureComponent(dto.ComponentId, issue.ProjectId);
 
         issue.Title = dto.Title.Trim();
         issue.Description = dto.Description;
         issue.Type = dto.Type;
         issue.Priority = dto.Priority;
         issue.Severity = dto.Severity;
+        issue.ComponentId = dto.ComponentId;
         issue.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
 
@@ -235,6 +245,7 @@ public class IssuesController : ControllerBase
         _db.Issues
             .Include(i => i.Reporter)
             .Include(i => i.Assignee)
+            .Include(i => i.Component)
             .Include(i => i.Comments).ThenInclude(c => c.User)
             .Include(i => i.History).ThenInclude(h => h.User)
             .FirstOrDefaultAsync(i => i.Id == id);
@@ -244,5 +255,13 @@ public class IssuesController : ControllerBase
         var user = await _db.Users.FindAsync(userId);
         if (user is null) throw new AppException($"{label} user not found.", 400);
         return user;
+    }
+
+    private async Task EnsureComponent(int? componentId, int projectId)
+    {
+        if (componentId is null) return;
+        var component = await _db.Components.FindAsync(componentId.Value);
+        if (component is null || component.ProjectId != projectId)
+            throw new AppException("Feature not found for this project.", 400);
     }
 }

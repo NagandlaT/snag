@@ -17,11 +17,37 @@ namespace Snag.Api.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "8.0.11");
 
+            modelBuilder.Entity("Snag.Api.Models.Component", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Components");
+                });
+
             modelBuilder.Entity("Snag.Api.Models.Document", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Category")
                         .IsRequired()
@@ -45,6 +71,9 @@ namespace Snag.Api.Migrations
                     b.Property<long>("FileSizeBytes")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("IssueId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("ProjectId")
                         .HasColumnType("INTEGER");
 
@@ -52,6 +81,9 @@ namespace Snag.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("TestCaseId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("UploadedAt")
                         .HasColumnType("TEXT");
@@ -61,7 +93,11 @@ namespace Snag.Api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("IssueId");
+
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("TestCaseId");
 
                     b.HasIndex("UploadedById");
 
@@ -75,6 +111,9 @@ namespace Snag.Api.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int?>("AssigneeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ComponentId")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("CreatedAt")
@@ -128,6 +167,8 @@ namespace Snag.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AssigneeId");
+
+                    b.HasIndex("ComponentId");
 
                     b.HasIndex("ReporterId");
 
@@ -245,6 +286,9 @@ namespace Snag.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("ComponentId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -291,6 +335,8 @@ namespace Snag.Api.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ComponentId");
 
                     b.HasIndex("CreatedById");
 
@@ -374,13 +420,34 @@ namespace Snag.Api.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Snag.Api.Models.Component", b =>
+                {
+                    b.HasOne("Snag.Api.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("Snag.Api.Models.Document", b =>
                 {
+                    b.HasOne("Snag.Api.Models.Issue", "Issue")
+                        .WithMany()
+                        .HasForeignKey("IssueId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Snag.Api.Models.Project", "Project")
                         .WithMany("Documents")
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Snag.Api.Models.TestCase", "TestCase")
+                        .WithMany()
+                        .HasForeignKey("TestCaseId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Snag.Api.Models.User", "UploadedBy")
                         .WithMany()
@@ -388,7 +455,11 @@ namespace Snag.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("Issue");
+
                     b.Navigation("Project");
+
+                    b.Navigation("TestCase");
 
                     b.Navigation("UploadedBy");
                 });
@@ -399,6 +470,11 @@ namespace Snag.Api.Migrations
                         .WithMany()
                         .HasForeignKey("AssigneeId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Snag.Api.Models.Component", "Component")
+                        .WithMany()
+                        .HasForeignKey("ComponentId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Snag.Api.Models.Project", "Project")
                         .WithMany("Issues")
@@ -413,6 +489,8 @@ namespace Snag.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Assignee");
+
+                    b.Navigation("Component");
 
                     b.Navigation("Project");
 
@@ -459,6 +537,11 @@ namespace Snag.Api.Migrations
 
             modelBuilder.Entity("Snag.Api.Models.TestCase", b =>
                 {
+                    b.HasOne("Snag.Api.Models.Component", "Component")
+                        .WithMany()
+                        .HasForeignKey("ComponentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Snag.Api.Models.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedById")
@@ -480,6 +563,8 @@ namespace Snag.Api.Migrations
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Component");
 
                     b.Navigation("CreatedBy");
 

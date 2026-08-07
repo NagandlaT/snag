@@ -21,21 +21,24 @@ public class TestCasesController : ControllerBase
         _ids = ids;
     }
 
-    // GET /api/testcases?projectId=&lastRunStatus=&search=
+    // GET /api/testcases?projectId=&lastRunStatus=&componentId=&search=
     [HttpGet]
     public async Task<ActionResult<IEnumerable<TestCaseDto>>> List(
         [FromQuery] int? projectId,
         [FromQuery] RunStatus? lastRunStatus,
+        [FromQuery] int? componentId,
         [FromQuery] string? search)
     {
         var q = _db.TestCases
             .Include(t => t.CreatedBy)
             .Include(t => t.LastRunBy)
             .Include(t => t.LinkedIssue)
+            .Include(t => t.Component)
             .AsQueryable();
 
         if (projectId is not null) q = q.Where(t => t.ProjectId == projectId);
         if (lastRunStatus is not null) q = q.Where(t => t.LastRunStatus == lastRunStatus);
+        if (componentId is not null) q = q.Where(t => t.ComponentId == componentId);
         if (!string.IsNullOrWhiteSpace(search))
         {
             var s = search.Trim();
@@ -62,6 +65,7 @@ public class TestCasesController : ControllerBase
         var project = await _db.Projects.FindAsync(dto.ProjectId)
             ?? throw new AppException("Project not found.", 404);
         await EnsureUser(dto.CreatedById, "Creator");
+        await EnsureComponent(dto.ComponentId, project.Id);
 
         var tc = new TestCase
         {
@@ -71,6 +75,7 @@ public class TestCasesController : ControllerBase
             Preconditions = dto.Preconditions,
             Steps = dto.Steps,
             ExpectedResult = dto.ExpectedResult,
+            ComponentId = dto.ComponentId,
             LastRunStatus = RunStatus.NotRun,
             CreatedById = dto.CreatedById,
             CreatedAt = DateTime.UtcNow
@@ -87,11 +92,13 @@ public class TestCasesController : ControllerBase
     {
         var tc = await _db.TestCases.FindAsync(id);
         if (tc is null) throw new AppException("Test case not found.", 404);
+        await EnsureComponent(dto.ComponentId, tc.ProjectId);
 
         tc.Title = dto.Title.Trim();
         tc.Preconditions = dto.Preconditions;
         tc.Steps = dto.Steps;
         tc.ExpectedResult = dto.ExpectedResult;
+        tc.ComponentId = dto.ComponentId;
         await _db.SaveChangesAsync();
 
         var full = await LoadFull(id);
@@ -189,6 +196,7 @@ public class TestCasesController : ControllerBase
             .Include(t => t.CreatedBy)
             .Include(t => t.LastRunBy)
             .Include(t => t.LinkedIssue)
+            .Include(t => t.Component)
             .Include(t => t.Runs).ThenInclude(r => r.RunBy)
             .FirstOrDefaultAsync(t => t.Id == id);
 
@@ -197,5 +205,13 @@ public class TestCasesController : ControllerBase
         var user = await _db.Users.FindAsync(userId);
         if (user is null) throw new AppException($"{label} user not found.", 400);
         return user;
+    }
+
+    private async Task EnsureComponent(int? componentId, int projectId)
+    {
+        if (componentId is null) return;
+        var component = await _db.Components.FindAsync(componentId.Value);
+        if (component is null || component.ProjectId != projectId)
+            throw new AppException("Feature not found for this project.", 400);
     }
 }

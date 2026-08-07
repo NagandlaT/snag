@@ -11,6 +11,8 @@ import type {
 } from "../lib/types";
 import { runBadge, runLabel, statusBadge, statusLabel } from "../lib/badges";
 import { Avatar, Badge, Spinner, inputClass } from "../components/ui";
+import { Attachments } from "../components/Attachments";
+import { FeatureSelect } from "../components/FeatureSelect";
 import { formatDateTime } from "../lib/format";
 
 function Section({ title, body }: { title: string; body?: string | null }) {
@@ -84,6 +86,26 @@ export function TestCaseDetail() {
       toast.success(`Created ${issue.displayId}`);
       invalidate();
       navigate(`/issues/${issue.id}`);
+    },
+    onError: (err) => toast.error(apiErrorMessage(err)),
+  });
+
+  const featureMutation = useMutation({
+    mutationFn: async (componentId: number | null) => {
+      const d = data!;
+      return (
+        await api.put<TestCaseDetailData>(`/testcases/${tcId}`, {
+          title: d.title,
+          preconditions: d.preconditions,
+          steps: d.steps,
+          expectedResult: d.expectedResult,
+          componentId,
+        })
+      ).data;
+    },
+    onSuccess: () => {
+      toast.success("Feature updated");
+      invalidate();
     },
     onError: (err) => toast.error(apiErrorMessage(err)),
   });
@@ -316,6 +338,18 @@ export function TestCaseDetail() {
           </div>
 
           <div className="space-y-2 rounded-xl border border-gray-200 bg-white p-5 text-sm">
+            <div>
+              <div className="mb-1 text-gray-500">Feature / area</div>
+              <FeatureSelect
+                projectId={data.projectId}
+                value={data.component ? String(data.component.id) : ""}
+                onChange={(v) =>
+                  featureMutation.mutate(v ? Number(v) : null)
+                }
+                className={inputClass}
+                allowCreate
+              />
+            </div>
             <div className="flex items-center justify-between">
               <span className="text-gray-500">Last run</span>
               <span className="text-gray-700">
@@ -358,6 +392,9 @@ export function TestCaseDetail() {
               </div>
             )}
           </div>
+
+          {/* Attachments (compact, in the sidebar) */}
+          <Attachments projectId={data.projectId} testCaseId={data.id} />
         </div>
       </div>
     </div>

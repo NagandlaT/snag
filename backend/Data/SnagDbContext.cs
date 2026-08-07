@@ -9,6 +9,7 @@ public class SnagDbContext : DbContext
 
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<Component> Components => Set<Component>();
     public DbSet<Issue> Issues => Set<Issue>();
     public DbSet<IssueComment> IssueComments => Set<IssueComment>();
     public DbSet<IssueHistory> IssueHistories => Set<IssueHistory>();
@@ -46,6 +47,14 @@ public class SnagDbContext : DbContext
         b.Entity<Issue>()
             .HasOne(i => i.Project).WithMany(p => p.Issues)
             .HasForeignKey(i => i.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Issue>()
+            .HasOne(i => i.Component).WithMany()
+            .HasForeignKey(i => i.ComponentId).OnDelete(DeleteBehavior.SetNull);
+
+        b.Entity<Component>()
+            .HasOne(c => c.Project).WithMany()
+            .HasForeignKey(c => c.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Component>().HasIndex(c => new { c.ProjectId, c.Name }).IsUnique();
 
         b.Entity<IssueComment>()
             .HasOne(c => c.Issue).WithMany(i => i.Comments)
@@ -68,6 +77,9 @@ public class SnagDbContext : DbContext
             .HasOne(t => t.LinkedIssue).WithMany()
             .HasForeignKey(t => t.LinkedIssueId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<TestCase>()
+            .HasOne(t => t.Component).WithMany()
+            .HasForeignKey(t => t.ComponentId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<TestCase>()
             .HasOne(t => t.CreatedBy).WithMany()
             .HasForeignKey(t => t.CreatedById).OnDelete(DeleteBehavior.Restrict);
         b.Entity<TestCase>()
@@ -87,5 +99,11 @@ public class SnagDbContext : DbContext
         b.Entity<Document>()
             .HasOne(d => d.UploadedBy).WithMany()
             .HasForeignKey(d => d.UploadedById).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<Document>()
+            .HasOne(d => d.TestCase).WithMany()
+            .HasForeignKey(d => d.TestCaseId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<Document>()
+            .HasOne(d => d.Issue).WithMany()
+            .HasForeignKey(d => d.IssueId).OnDelete(DeleteBehavior.SetNull);
     }
 }

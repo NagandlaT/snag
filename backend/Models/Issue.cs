@@ -29,6 +29,10 @@ public class Issue
     public int? AssigneeId { get; set; }
     public User? Assignee { get; set; }
 
+    // Feature / area this issue belongs to (optional).
+    public int? ComponentId { get; set; }
+    public Component? Component { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? ResolvedAt { get; set; }

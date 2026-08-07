@@ -38,6 +38,11 @@ export interface User {
   avatarColor: string;
 }
 
+export interface Component {
+  id: number;
+  name: string;
+}
+
 export interface IssueListItem {
   id: number;
   displayId: string;
@@ -49,6 +54,7 @@ export interface IssueListItem {
   status: IssueStatus;
   assignee?: User | null;
   reporter: User;
+  component?: Component | null;
   createdAt: string;
   updatedAt: string;
   resolvedAt?: string | null;
@@ -82,18 +88,25 @@ export interface IssueDetail {
   status: IssueStatus;
   reporter: User;
   assignee?: User | null;
+  component?: Component | null;
   createdAt: string;
   updatedAt: string;
   resolvedAt?: string | null;
   allowedNextStatuses: IssueStatus[];
   comments: IssueComment[];
   history: IssueHistory[];
+  linkedTestCases: LinkedTestCase[];
 }
 
 export interface LinkedIssue {
   id: number;
   displayId: string;
   status: IssueStatus;
+}
+
+export interface LinkedTestCase {
+  id: number;
+  displayId: string;
 }
 
 export interface TestCase {
@@ -109,6 +122,7 @@ export interface TestCase {
   lastRunBy?: User | null;
   linkedIssue?: LinkedIssue | null;
   needsRetest: boolean;
+  component?: Component | null;
   createdBy: User;
   createdAt: string;
 }
@@ -134,6 +148,12 @@ export interface DocumentItem {
   fileName: string;
   fileSizeBytes: number;
   contentType?: string | null;
+  caption?: string | null;
+  testCaseId?: number | null;
+  testCaseDisplayId?: string | null;
+  issueId?: number | null;
+  issueDisplayId?: string | null;
+  isImage: boolean;
   uploadedBy: User;
   uploadedAt: string;
 }
