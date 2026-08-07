@@ -107,6 +107,10 @@ Snagit/
   Moving to Resolved stamps `ResolvedAt`; Reopening clears it. Every status or
   assignee change is written to the issue history / audit trail.
 - **Display IDs** are per-project sequences: `HAL-0001`, `HAL-TC-1`.
+- **Features / areas**: each project has a list of features/components (e.g.
+  "Login", "Checkout"). Both **issues and test cases** can be tagged with one
+  feature — created on the fly from their forms — and both lists can be filtered
+  by feature (the feature is also included in the CSV export).
 - **Dashboard drill-down**: the summary cards, priority chips, and assignee bars
   are clickable — each opens the Issues list pre-filtered (via URL query params)
   to matching issues. Includes an "Open (active)" status group (New/Assigned/

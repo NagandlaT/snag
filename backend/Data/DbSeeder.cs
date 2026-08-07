@@ -99,6 +99,29 @@ public static class DbSeeder
         );
         await db.SaveChangesAsync();
 
+        // ---- Features / components + tag some issues ----
+        var halComponents = new[] { "Login", "Certificates", "Search", "Notifications" }
+            .Select(n => new Component { ProjectId = hal.Id, Name = n }).ToList();
+        var idhComponents = new[] { "ETL", "Connectors", "Schema" }
+            .Select(n => new Component { ProjectId = idh.Id, Name = n }).ToList();
+        db.Components.AddRange(halComponents);
+        db.Components.AddRange(idhComponents);
+        await db.SaveChangesAsync();
+
+        Component HalC(string name) => halComponents.First(c => c.Name == name);
+        Component IdhC(string name) => idhComponents.First(c => c.Name == name);
+
+        Find("HAL-0001").ComponentId = HalC("Login").Id;
+        Find("HAL-0007").ComponentId = HalC("Login").Id;
+        Find("HAL-0002").ComponentId = HalC("Certificates").Id;
+        Find("HAL-0003").ComponentId = HalC("Certificates").Id;
+        Find("HAL-0004").ComponentId = HalC("Search").Id;
+        Find("HAL-0005").ComponentId = HalC("Notifications").Id;
+        Find("IDH-0001").ComponentId = IdhC("ETL").Id;
+        Find("IDH-0002").ComponentId = IdhC("Connectors").Id;
+        Find("IDH-0003").ComponentId = IdhC("Schema").Id;
+        await db.SaveChangesAsync();
+
         // ---- Test cases ----
         var tcSeq = new Dictionary<int, int>();
         TestCase NewTc(Project p, string title, string pre, string steps, string expected,
@@ -139,6 +162,16 @@ public static class DbSeeder
             NewTc(idh, "Incremental sync only pulls deltas", "Prior full sync done.", "1. Add 5 new rows to source\n2. Run incremental sync", "Only the 5 new rows are ingested.", RunStatus.Pass, 4, 4, null),
         };
         db.TestCases.AddRange(testCases);
+        await db.SaveChangesAsync();
+
+        // Tag some test cases with features/areas.
+        TestCase Tc(string displayId) => testCases.First(t => t.DisplayId == displayId);
+        Tc("HAL-TC-1").ComponentId = HalC("Login").Id;
+        Tc("HAL-TC-2").ComponentId = HalC("Login").Id;
+        Tc("HAL-TC-3").ComponentId = HalC("Login").Id;
+        Tc("HAL-TC-4").ComponentId = HalC("Certificates").Id;
+        Tc("IDH-TC-1").ComponentId = IdhC("ETL").Id;
+        Tc("IDH-TC-3").ComponentId = IdhC("Schema").Id;
         await db.SaveChangesAsync();
 
         // Seed one run-history record for each test case that has actually been

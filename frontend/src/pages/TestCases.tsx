@@ -9,6 +9,7 @@ import { runBadge, runLabel } from "../lib/badges";
 import { Badge, EmptyState, Field, Modal, Spinner, inputClass } from "../components/ui";
 import { formatDateTime } from "../lib/format";
 import { csvDateStamp, downloadCsv } from "../lib/csv";
+import { FeatureSelect } from "../components/FeatureSelect";
 
 function NewTestCaseModal({
   open,
@@ -24,6 +25,7 @@ function NewTestCaseModal({
   const [preconditions, setPreconditions] = useState("");
   const [steps, setSteps] = useState("");
   const [expected, setExpected] = useState("");
+  const [componentId, setComponentId] = useState("");
   const [error, setError] = useState<string>();
 
   const reset = () => {
@@ -31,6 +33,7 @@ function NewTestCaseModal({
     setPreconditions("");
     setSteps("");
     setExpected("");
+    setComponentId("");
     setError(undefined);
   };
 
@@ -43,6 +46,7 @@ function NewTestCaseModal({
           preconditions: preconditions.trim() || null,
           steps: steps.trim() || null,
           expectedResult: expected.trim() || null,
+          componentId: componentId ? Number(componentId) : null,
           createdById: currentUser!.id,
         })
       ).data,
@@ -102,6 +106,15 @@ function NewTestCaseModal({
             onChange={(e) => setExpected(e.target.value)}
           />
         </Field>
+        <Field label="Feature / area">
+          <FeatureSelect
+            projectId={currentProject!.id}
+            value={componentId}
+            onChange={setComponentId}
+            className={inputClass}
+            allowCreate
+          />
+        </Field>
         <div className="flex justify-end gap-2 pt-1">
           <button
             onClick={onClose}
@@ -128,15 +141,17 @@ export function TestCases() {
   const navigate = useNavigate();
 
   const [runStatus, setRunStatus] = useState("");
+  const [componentId, setComponentId] = useState("");
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
 
   const query = useMemo(() => {
     const p = new URLSearchParams({ projectId: String(projectId) });
     if (runStatus) p.set("lastRunStatus", runStatus);
+    if (componentId) p.set("componentId", componentId);
     if (search.trim()) p.set("search", search.trim());
     return p.toString();
-  }, [projectId, runStatus, search]);
+  }, [projectId, runStatus, componentId, search]);
 
   const { data, isLoading } = useQuery({
     queryKey: ["testcases", query],
@@ -145,11 +160,11 @@ export function TestCases() {
 
   const exportCsv = () => {
     const headers = [
-      "ID", "Title", "Last run", "Run by", "Run at",
+      "ID", "Title", "Feature", "Last run", "Run by", "Run at",
       "Linked issue", "Needs retest", "Created by", "Created",
     ];
     const csvRows = (data ?? []).map((t) => [
-      t.displayId, t.title, runLabel[t.lastRunStatus],
+      t.displayId, t.title, t.component?.name ?? "", runLabel[t.lastRunStatus],
       t.lastRunBy?.name ?? "", t.lastRunAt ? formatDateTime(t.lastRunAt) : "",
       t.linkedIssue?.displayId ?? "", t.needsRetest ? "Yes" : "No",
       t.createdBy.name, formatDateTime(t.createdAt),
@@ -208,6 +223,13 @@ export function TestCases() {
             </option>
           ))}
         </select>
+        <FeatureSelect
+          projectId={projectId}
+          value={componentId}
+          onChange={setComponentId}
+          className={selectClass}
+          allOptionLabel="All features"
+        />
       </div>
 
       {isLoading ? (
@@ -227,6 +249,7 @@ export function TestCases() {
               <tr className="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500">
                 <th className="px-4 py-2.5 font-medium">ID</th>
                 <th className="px-4 py-2.5 font-medium">Title</th>
+                <th className="px-4 py-2.5 font-medium">Feature</th>
                 <th className="px-4 py-2.5 font-medium">Last run</th>
                 <th className="px-4 py-2.5 font-medium">Run by / at</th>
                 <th className="px-4 py-2.5 font-medium">Linked issue</th>
@@ -244,6 +267,15 @@ export function TestCases() {
                   </td>
                   <td className="max-w-xs px-4 py-3">
                     <span className="line-clamp-1 text-gray-900">{t.title}</span>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    {t.component ? (
+                      <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">
+                        {t.component.name}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-gray-300">—</span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <span className="flex items-center gap-1.5">

@@ -18,6 +18,7 @@ import {
 } from "../lib/badges";
 import { Avatar, Badge, Spinner } from "../components/ui";
 import { Attachments } from "../components/Attachments";
+import { FeatureSelect } from "../components/FeatureSelect";
 import { formatDateTime, relativeTime } from "../lib/format";
 
 export function IssueDetail() {
@@ -72,7 +73,11 @@ export function IssueDetail() {
   });
 
   const metaMutation = useMutation({
-    mutationFn: async (patch: { priority?: Priority; severity?: Severity }) => {
+    mutationFn: async (patch: {
+      priority?: Priority;
+      severity?: Severity;
+      componentId?: number | null;
+    }) => {
       const d = data!;
       return (
         await api.put(`/issues/${issueId}`, {
@@ -81,6 +86,10 @@ export function IssueDetail() {
           type: d.type,
           priority: patch.priority ?? d.priority,
           severity: patch.severity ?? d.severity,
+          componentId:
+            patch.componentId !== undefined
+              ? patch.componentId
+              : d.component?.id ?? null,
           actorId: currentUser!.id,
         })
       ).data;
@@ -330,6 +339,21 @@ export function IssueDetail() {
                   )
                 )}
               </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-400">
+                Feature / area
+              </label>
+              <FeatureSelect
+                projectId={data.projectId}
+                value={data.component ? String(data.component.id) : ""}
+                onChange={(v) =>
+                  metaMutation.mutate({ componentId: v ? Number(v) : null })
+                }
+                className={selectClass}
+                allowCreate
+              />
             </div>
 
             <div className="flex gap-2 pt-1">

@@ -13,6 +13,7 @@ import type {
 } from "../lib/types";
 import { formatBytes } from "../lib/format";
 import { Field, Modal, inputClass } from "./ui";
+import { FeatureSelect } from "./FeatureSelect";
 
 const ACCEPT =
   ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.png,.jpg,.jpeg,.zip";
@@ -34,6 +35,7 @@ export function NewIssueModal({
   const [priority, setPriority] = useState<Priority>("Medium");
   const [severity, setSeverity] = useState<Severity>("Major");
   const [assigneeId, setAssigneeId] = useState("");
+  const [componentId, setComponentId] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string>();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -45,6 +47,7 @@ export function NewIssueModal({
     setPriority("Medium");
     setSeverity("Major");
     setAssigneeId("");
+    setComponentId("");
     setFiles([]);
     setError(undefined);
   };
@@ -65,6 +68,7 @@ export function NewIssueModal({
         severity,
         reporterId: currentUser!.id,
         assigneeId: assigneeId ? Number(assigneeId) : null,
+        componentId: componentId ? Number(componentId) : null,
       });
       const issue = res.data;
 
@@ -162,6 +166,16 @@ export function NewIssueModal({
             </select>
           </Field>
         </div>
+
+        <Field label="Feature / area">
+          <FeatureSelect
+            projectId={currentProject!.id}
+            value={componentId}
+            onChange={setComponentId}
+            className={inputClass}
+            allowCreate
+          />
+        </Field>
 
         <Field label="Attachments">
           <div

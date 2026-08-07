@@ -9,8 +9,8 @@ public record TestCaseDto(
     int Id, string DisplayId, int ProjectId, string Title,
     string? Preconditions, string? Steps, string? ExpectedResult,
     RunStatus LastRunStatus, DateTime? LastRunAt, UserDto? LastRunBy,
-    LinkedIssueDto? LinkedIssue, bool NeedsRetest, UserDto CreatedBy,
-    DateTime CreatedAt);
+    LinkedIssueDto? LinkedIssue, bool NeedsRetest, ComponentDto? Component,
+    UserDto CreatedBy, DateTime CreatedAt);
 
 public record TestRunDto(
     int Id, RunStatus Status, string? Note, string? Environment, string? Build,
@@ -20,8 +20,8 @@ public record TestCaseDetailDto(
     int Id, string DisplayId, int ProjectId, string Title,
     string? Preconditions, string? Steps, string? ExpectedResult,
     RunStatus LastRunStatus, DateTime? LastRunAt, UserDto? LastRunBy,
-    LinkedIssueDto? LinkedIssue, bool NeedsRetest, UserDto CreatedBy,
-    DateTime CreatedAt, IReadOnlyList<TestRunDto> Runs);
+    LinkedIssueDto? LinkedIssue, bool NeedsRetest, ComponentDto? Component,
+    UserDto CreatedBy, DateTime CreatedAt, IReadOnlyList<TestRunDto> Runs);
 
 public class CreateTestCaseDto
 {
@@ -40,6 +40,8 @@ public class CreateTestCaseDto
     [MaxLength(20000)]
     public string? ExpectedResult { get; set; }
 
+    public int? ComponentId { get; set; }
+
     [Required]
     public int CreatedById { get; set; }
 }
@@ -57,6 +59,8 @@ public class UpdateTestCaseDto
 
     [MaxLength(20000)]
     public string? ExpectedResult { get; set; }
+
+    public int? ComponentId { get; set; }
 }
 
 public class RecordRunDto

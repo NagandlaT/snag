@@ -38,6 +38,11 @@ export interface User {
   avatarColor: string;
 }
 
+export interface Component {
+  id: number;
+  name: string;
+}
+
 export interface IssueListItem {
   id: number;
   displayId: string;
@@ -49,6 +54,7 @@ export interface IssueListItem {
   status: IssueStatus;
   assignee?: User | null;
   reporter: User;
+  component?: Component | null;
   createdAt: string;
   updatedAt: string;
   resolvedAt?: string | null;
@@ -82,6 +88,7 @@ export interface IssueDetail {
   status: IssueStatus;
   reporter: User;
   assignee?: User | null;
+  component?: Component | null;
   createdAt: string;
   updatedAt: string;
   resolvedAt?: string | null;
@@ -115,6 +122,7 @@ export interface TestCase {
   lastRunBy?: User | null;
   linkedIssue?: LinkedIssue | null;
   needsRetest: boolean;
+  component?: Component | null;
   createdBy: User;
   createdAt: string;
 }

@@ -20,6 +20,7 @@ import { Avatar, Badge, EmptyState, Spinner } from "../components/ui";
 import { formatDateTime, relativeTime } from "../lib/format";
 import { csvDateStamp, downloadCsv } from "../lib/csv";
 import { NewIssueModal } from "../components/NewIssueModal";
+import { FeatureSelect } from "../components/FeatureSelect";
 
 export function Issues() {
   const { currentProject, currentUser, users } = useApp();
@@ -32,6 +33,7 @@ export function Issues() {
   const assigneeId = sp.get("assigneeId") ?? "";
   const priority = sp.get("priority") ?? "";
   const type = sp.get("type") ?? "";
+  const componentId = sp.get("componentId") ?? "";
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -58,6 +60,7 @@ export function Issues() {
     if (assigneeId && !unassignedFilter) p.set("assigneeId", assigneeId);
     if (priority) p.set("priority", priority);
     if (type) p.set("type", type);
+    if (componentId) p.set("componentId", componentId);
     if (search.trim()) p.set("search", search.trim());
     return p.toString();
   }, [
@@ -66,6 +69,7 @@ export function Issues() {
     assigneeId,
     priority,
     type,
+    componentId,
     search,
     openFilter,
     unassignedFilter,
@@ -86,7 +90,7 @@ export function Issues() {
   }, [data, openFilter, unassignedFilter]);
 
   const hasFilters = Boolean(
-    status || assigneeId || priority || type || search.trim()
+    status || assigneeId || priority || type || componentId || search.trim()
   );
 
   const mine = Boolean(currentUser && assigneeId === String(currentUser.id));
@@ -94,11 +98,11 @@ export function Issues() {
   const exportCsv = () => {
     const headers = [
       "ID", "Title", "Type", "Priority", "Severity", "Status",
-      "Assignee", "Reporter", "Created", "Updated", "Resolved",
+      "Feature", "Assignee", "Reporter", "Created", "Updated", "Resolved",
     ];
     const csvRows = rows.map((i) => [
       i.displayId, i.title, i.type, i.priority, i.severity, i.status,
-      i.assignee?.name ?? "Unassigned", i.reporter.name,
+      i.component?.name ?? "", i.assignee?.name ?? "Unassigned", i.reporter.name,
       formatDateTime(i.createdAt), formatDateTime(i.updatedAt),
       i.resolvedAt ? formatDateTime(i.resolvedAt) : "",
     ]);
@@ -191,6 +195,13 @@ export function Issues() {
             </option>
           ))}
         </select>
+        <FeatureSelect
+          projectId={projectId}
+          value={componentId}
+          onChange={(v) => setParam("componentId", v)}
+          className={selectClass}
+          allOptionLabel="All features"
+        />
       </div>
 
       {isLoading ? (
@@ -218,6 +229,7 @@ export function Issues() {
               <tr className="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500">
                 <th className="px-4 py-2.5 font-medium">ID</th>
                 <th className="px-4 py-2.5 font-medium">Title</th>
+                <th className="px-4 py-2.5 font-medium">Feature</th>
                 <th className="px-4 py-2.5 font-medium">Type</th>
                 <th className="px-4 py-2.5 font-medium">Priority</th>
                 <th className="px-4 py-2.5 font-medium">Severity</th>
@@ -238,6 +250,15 @@ export function Issues() {
                   </td>
                   <td className="max-w-xs px-4 py-3">
                     <span className="line-clamp-1 text-gray-900">{i.title}</span>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    {i.component ? (
+                      <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">
+                        {i.component.name}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-gray-300">—</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-gray-600">{i.type}</td>
                   <td className="px-4 py-3">

@@ -14,15 +14,19 @@ public static class Mapping
     public static ProjectDto ToDto(this Project p) =>
         new(p.Id, p.Key, p.Name, p.Description, p.Status, p.CreatedAt);
 
+    public static ComponentDto? ToDtoOrNull(this Component? c) =>
+        c is null ? null : new ComponentDto(c.Id, c.Name);
+
     public static IssueListItemDto ToListItem(this Issue i) =>
         new(i.Id, i.DisplayId, i.ProjectId, i.Title, i.Type, i.Priority, i.Severity,
             i.Status, i.Assignee.ToDtoOrNull(), i.Reporter!.ToDto(),
+            i.Component.ToDtoOrNull(),
             i.CreatedAt, i.UpdatedAt, i.ResolvedAt);
 
     public static IssueDetailDto ToDetail(this Issue i, IEnumerable<TestCase>? linkedTestCases = null) =>
         new(i.Id, i.DisplayId, i.ProjectId, i.Title, i.Description,
             i.Type, i.Priority, i.Severity, i.Status,
-            i.Reporter!.ToDto(), i.Assignee.ToDtoOrNull(),
+            i.Reporter!.ToDto(), i.Assignee.ToDtoOrNull(), i.Component.ToDtoOrNull(),
             i.CreatedAt, i.UpdatedAt, i.ResolvedAt,
             IssueWorkflow.NextStates(i.Status).ToList(),
             i.Comments.OrderBy(c => c.CreatedAt)
@@ -40,7 +44,8 @@ public static class Mapping
     public static TestCaseDto ToDto(this TestCase t) =>
         new(t.Id, t.DisplayId, t.ProjectId, t.Title, t.Preconditions, t.Steps, t.ExpectedResult,
             t.LastRunStatus, t.LastRunAt, t.LastRunBy.ToDtoOrNull(),
-            t.LinkedIssueDto(), t.NeedsRetest, t.CreatedBy!.ToDto(), t.CreatedAt);
+            t.LinkedIssueDto(), t.NeedsRetest, t.Component.ToDtoOrNull(),
+            t.CreatedBy!.ToDto(), t.CreatedAt);
 
     public static TestRunDto ToDto(this TestRun r) =>
         new(r.Id, r.Status, r.Note, r.Environment, r.Build, r.RunBy!.ToDto(), r.RunAt);
@@ -48,7 +53,8 @@ public static class Mapping
     public static TestCaseDetailDto ToDetail(this TestCase t) =>
         new(t.Id, t.DisplayId, t.ProjectId, t.Title, t.Preconditions, t.Steps, t.ExpectedResult,
             t.LastRunStatus, t.LastRunAt, t.LastRunBy.ToDtoOrNull(),
-            t.LinkedIssueDto(), t.NeedsRetest, t.CreatedBy!.ToDto(), t.CreatedAt,
+            t.LinkedIssueDto(), t.NeedsRetest, t.Component.ToDtoOrNull(),
+            t.CreatedBy!.ToDto(), t.CreatedAt,
             t.Runs.OrderByDescending(r => r.RunAt).Select(r => r.ToDto()).ToList());
 
     private static readonly string[] ImageExtensions = { ".png", ".jpg", ".jpeg", ".gif", ".webp" };
