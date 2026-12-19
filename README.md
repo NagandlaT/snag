@@ -106,7 +106,7 @@ Snagit/
   `Closed/Invalid → Reopened`. Invalid transitions return a clear `400`.
   Moving to Resolved stamps `ResolvedAt`; Reopening clears it. Every status or
   assignee change is written to the issue history / audit trail.
-- **Display IDs** are per-project sequences: `HAL-0001`, `HAL-TC-1`.
+- **Display IDs** are per-project sequences: `WEB-0001`, `WEB-TC-1`.
 - **Failed test → bug**: recording a `Fail` run exposes "Create linked issue",
   which creates a Bug titled `Test failed: {title}` pre-filled with the test's
   steps and expected result, and links them.

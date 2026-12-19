@@ -6,7 +6,7 @@ public class TestCase
 {
     public int Id { get; set; }
 
-    // Auto-generated, e.g. HAL-TC-1.
+    // Auto-generated, e.g. WEB-TC-1.
     [Required, MaxLength(30)]
     public string DisplayId { get; set; } = string.Empty;
 

@@ -6,7 +6,7 @@ public class Issue
 {
     public int Id { get; set; }
 
-    // Auto-generated, e.g. HAL-0001. Unique per project.
+    // Auto-generated, e.g. WEB-0001. Unique per project.
     [Required, MaxLength(30)]
     public string DisplayId { get; set; } = string.Empty;
 

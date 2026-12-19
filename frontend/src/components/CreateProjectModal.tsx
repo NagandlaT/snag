@@ -81,7 +81,7 @@ export function CreateProjectModal({
               setName(e.target.value);
               if (!keyTouched) setKey(suggestKey(e.target.value));
             }}
-            placeholder="e.g. Halal Portal"
+            placeholder="e.g. Customer Portal"
           />
         </Field>
         <Field label="Key" required error={errors.key}>
@@ -93,7 +93,7 @@ export function CreateProjectModal({
               setKeyTouched(true);
               setKey(e.target.value.toUpperCase());
             }}
-            placeholder="HAL"
+            placeholder="WEB"
           />
           <span className="mt-1 block text-xs text-gray-500">
             Short code used in issue ids like {key || "KEY"}-0001.
